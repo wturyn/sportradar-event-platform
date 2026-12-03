@@ -7,13 +7,6 @@ Backend for managing scheduled sports events (football, ice hockey, volleyball) 
 - **downstream-api** - read side: single event + filtered lists for consumers. Cached, rate limited.
 - Both share one Postgres (primary for upstream, read replica for downstream in production).
 
-```
-operators --> upstream-api --> Postgres primary
-                                    │ replication
-consumers --> downstream-api ──▶ read replica
-                   │
-                 Redis (cache + rate limit)
-```
 
 ## Setup
 - Requirements: Docker, Node.js v26 (`.nvmrc`), pnpm
@@ -71,11 +64,10 @@ consumers --> downstream-api ──▶ read replica
     - tools for optimistic locking: If-Match with ETag
 ### Upstream endpoints
 #### `POST /events`
-    - Creates and event.
-    - Body: sport, homeCompetitorId, awayCompetitorId, startTime, venue
-    - Returns: `201`, event DTO, Etag (version)
-    - Errors: 409 DUPLICATE_EVENT, 422 SAME_COMPETITORS, UNKNOWN_REFERECE, SPORT_MISMATCH
-    - 
+- Creates and event.
+- Body: sport, homeCompetitorId, awayCompetitorId, startTime, venue
+- Returns: `201`, event DTO, Etag (version)
+- Errors: 409 DUPLICATE_EVENT, 422 SAME_COMPETITORS, UNKNOWN_REFERECE, SPORT_MISMATCH
 
 #### `GET /events`
 - Lists events (mostly for operators and testing), reads from primary, no cache.
@@ -125,22 +117,38 @@ consumers --> downstream-api ──▶ read replica
 
 ## Domain
 - **Event** - one scheduled match. **Incident** - something that happens during an event (word "incident" to avoid clash with "event"). **Competitor** - team or (in future) a person.
-- Sports: football, ice hockey, volleyball. Same incident types for all, differences in a rules object per sport.
+- Sports: football, ice hockey (from assignement pdf), volleyball (my addition). Same incident types for all, differences in a rules object per sport.
 - One aggregate: `Event` (incidents are part of it). Aggregate boundary = transaction boundary.
 - DDD light: value objects (branded types + smart constructors), discriminated union by status, pure functions for transitions. No classes, no mutation, no I/O.
 - No strategic DDD / heavy layering - too much weight for this size.
 - Domain package has no dependencies (no Kysely, no fastify, no uuid).
 - Downstream doesn't use domain at all - plain query layer.
 
+### Model
+- **Event** (aggregate root) - sport, start time (UTC), optional venue, status, current score, version.
+    - 2 competitors (home, away) - must be different, must be in event's sport
+    - 0..1 competition - null for friendly events, must be in event's sport
+    - 0..n periods - number, kind, score per period. Period 1 created by event_started.
+    - 0..n incidents - append-only, ordered by sequence, each changes event state
+- **Event status** - union of 3 shapes:
+    - ScheduledEvent - no score, no periods, can be rescheduled
+    - LiveEvent - score, periods, current period + kind + phase (playing/break)
+    - FinishedEvent - final score, periods, nothing can change
+- **Incident** - union by type: event_started, points_scored (competitorId, points), period_started / period_ended (period, kind), event_ended.
+- **Sport rules** - one object per sport: regular periods, overtime/shootout allowed, period end condition (volleyball), how event score is calculated.
+- **Dictionaries** (outside aggregate, read only): Sport (text code), Competitor, Competition - each competitor and competition belongs to one sport.
+- **Value objects**: EventId, CompetitorId, CompetitionId, Score, Period, StartTime, Version - branded types, created only by smart constructors that check invariants (e.g. score >= 0, period >= 1, start time with offset).
+- Commands on aggregate: create, applyIncident, reschedule. All are pure functions returning `Result<Event, DomainError>`.
+
 ### Lifecycle
-- event_started: scheduled → live, period 1, phase playing
-- period_started: live + phase break → phase playing
-- points_scored: live + phase playing → score changes
-- period_ended: live + phase playing → phase break
-- event_ended: live + phase break → finished
+- event_started: scheduled -> live, period 1, phase playing
+- period_started: live + phase break -> phase playing
+- points_scored: live + phase playing -> score changes
+- period_ended: live + phase playing -> phase break
+- event_ended: live + phase break -> finished
 
 - Nothing accepted after `finished`.
-- Status: only scheduled / live / finished (postponed, cancelled, abandoned - future).
+- Status: only scheduled / live / finished (in future: postponed, cancelled, abandoned).
 - Period kinds: regular, overtime (football "extra time"), shootout.
 
 ### Score
@@ -149,6 +157,28 @@ consumers --> downstream-api ──▶ read replica
 - Football shootout: not in score, shown separately ("1:1 (4:3 pen.)").
 - Volleyball: points only in period (set) score, event score = sets won. Best of 5, sets to 25 (5th to 15), lead by 2, no draw.
 - Draw: no draw rule per sport (in football it depends on competition) - overtime/shootout allowed only when score is a draw, operator decides.
+
+### How types enforce correctness
+- Status union - period data exists only on `LiveEvent`, so code can't read current period of a scheduled event. Transitions take exact member: `startEvent(event: ScheduledEvent): LiveEvent` - passing finished event doesn't compile.
+- Branded IDs - `CompetitorId` can't be passed where `EventId` is expected, even though both are strings.
+- Smart constructors - the only way to get a `Score` or `Period` value is through a function that checks it, so invalid values can't exist inside the domain.
+- `Result<Event, DomainError>` - business errors are part of function signature, caller has to handle them, no hidden throws.
+- `DomainError` and `Incident` are unions - exhaustive `switch` with `never` check. New incident type or error code = compile error in every place that doesn't handle it (state machine, HTTP mapping).
+- Incident body as discriminated union - TypeBox schema and TS type come from one definition, payload shape always matches `type`.
+- `exactOptionalPropertyTypes` - reschedule body: missing venue (no change) vs `null` (remove) are different types.
+- `noUncheckedIndexedAccess` - `periods[0]` is `Period | undefined`, empty periods of scheduled event are handled.
+- Type tests - invalid calls checked with `@ts-expect-error` / `expectTypeOf`, so type guarantees don't silently disappear.
+
+### Trade-offs
+- **Home/away instead of list of competitors** - simple constraints (`home <> away`, natural key), matches all 3 sports and industry convention. Cost: individual sports / races need `event_competitors` table later.
+- **Same incident types + rules per sport instead of incident types per sport** - one state machine, new sport = new rules object. Cost: sport-specific incidents (cards, penalties) need new union members.
+- **Score stored on `events` and `event_periods` (projection) instead of calculating from incidents on read** - fast reads, simple queries. Cost: has to be updated in the same transaction as incident.
+- **Flat periods instead of hierarchy** - fits football, hockey, volleyball. Cost: tennis (sets/games/points) needs sport-specific score type.
+- **No draw rule** - rules don't need to know competition type. Cost: domain can't stop overtime in a league match, operator decides.
+- **event_started also starts period 1** - no extra "before first period" state. Cost: period 1 is created differently than next periods.
+- **Only 3 statuses** - simpler state machine. Cost: postponed/cancelled/abandoned not supported.
+- **Optimistic locking per event** - no locks, conflicts visible to client (412). Cost: two operators can't add incidents to one event at the same time.
+- **Functional core instead of classes** - easy to test (property-based), no mutation. Cost: less familiar for people used to OOP DDD.
 
 ## Database
 - `sports` (text code, no join needed), `competitors`, `competitions` (no seasons, optional on event) - dictionaries, seeded, no API.
