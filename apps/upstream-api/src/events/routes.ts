@@ -1,27 +1,54 @@
 import type { Database } from "@sep/db";
-import { createEvent, type EventId, type EventRepository } from "@sep/domain";
 import {
+  applyIncident,
+  createEvent,
+  eventId,
+  reschedule,
+  type DomainError,
+  type Event,
+  type EventId,
+  type EventRepository,
+  type Incident,
+  type IncidentId,
+  type Result,
+} from "@sep/domain";
+import {
+  AddIncidentBody,
   CreateEventBody,
   EventDto,
   EventIdParams,
   ProblemDetails,
+  RescheduleBody,
   type EventDto as EventDtoType,
 } from "@sep/schemas";
-import type { FastifyReply } from "fastify";
+import type { FastifyReply, FastifyRequest } from "fastify";
 import type { Kysely } from "kysely";
+import { Type } from "typebox";
 import { commandErrorToProblem } from "../http/domain-errors.js";
 import { problem, sendProblem } from "../http/problem.js";
 import type { AppInstance } from "../http/types.js";
 import { findEventDto } from "./event-read.js";
-import { parseCreateEvent } from "./requests.js";
+import { parseCreateEvent, parseIfMatch, parseIncident, parseReschedule } from "./requests.js";
 
 export type EventDependencies = {
   readonly db: Kysely<Database>;
   readonly repository: EventRepository;
   readonly newEventId: () => EventId;
+  readonly newIncidentId: () => IncidentId;
 };
 
 export const etagOf = (version: number): string => `"${version}"`;
+
+const IfMatchHeaders = Type.Object({ "if-match": Type.Optional(Type.String()) });
+
+const commandResponses = {
+  400: ProblemDetails,
+  404: ProblemDetails,
+  409: ProblemDetails,
+  412: ProblemDetails,
+  422: ProblemDetails,
+  428: ProblemDetails,
+};
 
 const sendEvent = (reply: FastifyReply, status: 200 | 201, dto: EventDtoType) =>
   reply.code(status).header("etag", etagOf(dto.version)).send(dto);
@@ -40,18 +67,72 @@ const readAfterWrite = async (db: Kysely<Database>, id: string): Promise<EventDt
   return dto;
 };
 
+type Command = {
+  readonly request: FastifyRequest;
+  readonly reply: FastifyReply;
+  readonly id: string;
+  readonly ifMatch: string | undefined;
+  readonly successStatus: 200 | 201;
+  readonly change: (event: Event) => Result<Event, DomainError>;
+  readonly incident?: Incident;
+};
+
+const runCommand = async (deps: EventDependencies, command: Command) => {
+  const { request, reply } = command;
+  const ifMatch = parseIfMatch(command.ifMatch);
+  if (ifMatch.kind === "missing") {
+    return sendProblem(
+      reply,
+      problem(428, "PRECONDITION_REQUIRED", "Precondition required", {
+        detail: "Send the If-Match header with the ETag of the event.",
+        instance: request.url,
+      }),
+    );
+  }
+  if (ifMatch.kind === "invalid") {
+    return sendProblem(
+      reply,
+      problem(400, "VALIDATION_ERROR", "Validation error", {
+        detail: 'The If-Match header must be one strong ETag, for example "7".',
+        instance: request.url,
+      }),
+    );
+  }
+  const id = eventId(command.id);
+  if (!id.ok) {
+    return sendProblem(reply, commandErrorToProblem(id.error, request.url));
+  }
+  const event = await deps.repository.load(id.value);
+  if (event === undefined) {
+    return sendProblem(reply, notFound(request.url));
+  }
+  if (event.version !== ifMatch.version) {
+    return sendProblem(
+      reply,
+      commandErrorToProblem(
+        { code: "VERSION_MISMATCH", expectedVersion: ifMatch.version },
+        request.url,
+      ),
+    );
+  }
+  const changed = command.change(event);
+  if (!changed.ok) {
+    return sendProblem(reply, commandErrorToProblem(changed.error, request.url));
+  }
+  const saved = await deps.repository.save(changed.value, ifMatch.version, command.incident);
+  if (!saved.ok) {
+    return sendProblem(reply, commandErrorToProblem(saved.error, request.url));
+  }
+  return sendEvent(reply, command.successStatus, await readAfterWrite(deps.db, event.id));
+};
+
 export const registerEventRoutes = (app: AppInstance, deps: EventDependencies): void => {
   app.post(
     "/events",
     {
       schema: {
         body: CreateEventBody,
-        response: {
-          201: EventDto,
-          400: ProblemDetails,
-          409: ProblemDetails,
-          422: ProblemDetails,
-        },
+        response: { 201: EventDto, 400: ProblemDetails, 409: ProblemDetails, 422: ProblemDetails },
       },
     },
     async (request, reply) => {
@@ -85,6 +166,59 @@ export const registerEventRoutes = (app: AppInstance, deps: EventDependencies): 
         return sendProblem(reply, notFound(request.url));
       }
       return sendEvent(reply, 200, dto);
+    },
+  );
+
+  app.post(
+    "/events/:id/incidents",
+    {
+      schema: {
+        params: EventIdParams,
+        headers: IfMatchHeaders,
+        body: AddIncidentBody,
+        response: { 201: EventDto, ...commandResponses },
+      },
+    },
+    async (request, reply) => {
+      const incident = parseIncident(deps.newIncidentId(), request.body);
+      if (!incident.ok) {
+        return sendProblem(reply, commandErrorToProblem(incident.error, request.url));
+      }
+      return runCommand(deps, {
+        request,
+        reply,
+        id: request.params.id,
+        ifMatch: request.headers["if-match"],
+        successStatus: 201,
+        change: (event) => applyIncident(event, incident.value),
+        incident: incident.value,
+      });
+    },
+  );
+
+  app.post(
+    "/events/:id/reschedule",
+    {
+      schema: {
+        params: EventIdParams,
+        headers: IfMatchHeaders,
+        body: RescheduleBody,
+        response: { 200: EventDto, ...commandResponses },
+      },
+    },
+    async (request, reply) => {
+      const changes = parseReschedule(request.body);
+      if (!changes.ok) {
+        return sendProblem(reply, commandErrorToProblem(changes.error, request.url));
+      }
+      return runCommand(deps, {
+        request,
+        reply,
+        id: request.params.id,
+        ifMatch: request.headers["if-match"],
+        successStatus: 200,
+        change: (event) => reschedule(event, changes.value),
+      });
     },
   );
 };

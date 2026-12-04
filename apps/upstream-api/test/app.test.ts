@@ -1,5 +1,5 @@
 import { createDatabase } from "@sep/db";
-import { eventId, orThrow } from "@sep/domain";
+import { eventId, incidentId, orThrow } from "@sep/domain";
 import { ProblemDetails } from "@sep/schemas";
 import { Type } from "typebox";
 import { Value } from "typebox/value";
@@ -21,6 +21,7 @@ const healthy: AppDependencies = {
   db: unusedDb,
   repository: createEventRepository(unusedDb),
   newEventId: () => orThrow(eventId(uuidv7())),
+  newIncidentId: () => orThrow(incidentId(uuidv7())),
 };
 
 const connectionRefused = () =>

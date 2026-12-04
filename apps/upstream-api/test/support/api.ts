@@ -1,4 +1,4 @@
-import { eventId, orThrow } from "@sep/domain";
+import { eventId, incidentId, orThrow } from "@sep/domain";
 import { v7 as uuidv7 } from "uuid";
 import { buildApp } from "../../src/app.js";
 import { createEventRepository } from "../../src/events/event-repository.js";
@@ -20,6 +20,7 @@ export const startApi = async (): Promise<TestApi> => {
       db: database.db,
       repository: createEventRepository(database.db),
       newEventId: () => orThrow(eventId(uuidv7())),
+      newIncidentId: () => orThrow(incidentId(uuidv7())),
     },
     { logger: false },
   );
