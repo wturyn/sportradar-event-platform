@@ -3,6 +3,7 @@ import { Uuid } from "./common.js";
 
 export const ErrorCode = Type.Union([
   Type.Literal("VALIDATION_ERROR"),
+  Type.Literal("ROUTE_NOT_FOUND"),
   Type.Literal("EVENT_NOT_FOUND"),
   Type.Literal("DUPLICATE_EVENT"),
   Type.Literal("VERSION_MISMATCH"),

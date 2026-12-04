@@ -1,0 +1,24 @@
+{
+  "name": "@sep/upstream-api",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json",
+    "start": "node dist/main.js",
+    "dev": "tsx watch src/main.ts"
+  },
+  "dependencies": {
+    "@fastify/type-provider-typebox": "^6.3.0",
+    "@sep/db": "workspace:*",
+    "@sep/domain": "workspace:*",
+    "@sep/schemas": "workspace:*",
+    "fastify": "^5.12.8",
+    "kysely": "^0.29.9",
+    "typebox": "^1.4.7"
+  },
+  "devDependencies": {
+    "pino-pretty": "^13.2.0",
+    "tsx": "^4.23.15"
+  }
+}
