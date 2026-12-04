@@ -210,23 +210,51 @@ importers:
         specifier: ^5.1.2
         version: 5.1.2(@types/node@26.6.11)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(tsx@4.23.15)(yaml@2.9.1))
 
+  apps/downstream-api:
+    dependencies:
+      '@sep/db':
+        specifier: workspace:*
+        version: link:../../packages/db
+      '@sep/http':
+        specifier: workspace:*
+        version: link:../../packages/http
+      '@sep/read-model':
+        specifier: workspace:*
+        version: link:../../packages/read-model
+      '@sep/schemas':
+        specifier: workspace:*
+        version: link:../../packages/schemas
+      fastify:
+        specifier: ^5.12.8
+        version: 5.12.8
+      kysely:
+        specifier: ^0.29.9
+        version: 0.29.9
+      typebox:
+        specifier: ^1.4.7
+        version: 1.4.7
+    devDependencies:
+      '@testcontainers/postgresql':
+        specifier: ^12.2.2
+        version: 12.2.2(bare-buffer@3.7.4)
+      pino-pretty:
+        specifier: ^13.2.0
+        version: 13.2.0
+      tsx:
+        specifier: ^4.23.15
+        version: 4.23.15
+
   apps/upstream-api:
     dependencies:
-      '@fastify/swagger':
-        specifier: ^9.9.5
-        version: 9.9.5
-      '@fastify/swagger-ui':
-        specifier: ^6.1.5
-        version: 6.1.5
-      '@fastify/type-provider-typebox':
-        specifier: ^6.3.0
-        version: 6.3.0(ajv-formats@3.0.1(ajv@8.20.0))(typebox@1.4.7)
       '@sep/db':
         specifier: workspace:*
         version: link:../../packages/db
       '@sep/domain':
         specifier: workspace:*
         version: link:../../packages/domain
+      '@sep/http':
+        specifier: workspace:*
+        version: link:../../packages/http
       '@sep/read-model':
         specifier: workspace:*
         version: link:../../packages/read-model
@@ -273,6 +301,27 @@ importers:
         version: 8.23.1
 
   packages/domain: {}
+
+  packages/http:
+    dependencies:
+      '@fastify/swagger':
+        specifier: ^9.9.5
+        version: 9.9.5
+      '@fastify/swagger-ui':
+        specifier: ^6.1.5
+        version: 6.1.5
+      '@fastify/type-provider-typebox':
+        specifier: ^6.3.0
+        version: 6.3.0(ajv-formats@3.0.1(ajv@8.20.0))(typebox@1.4.7)
+      '@sep/schemas':
+        specifier: workspace:*
+        version: link:../schemas
+      fastify:
+        specifier: ^5.12.8
+        version: 5.12.8
+      typebox:
+        specifier: ^1.4.7
+        version: 1.4.7
 
   packages/read-model:
     dependencies:
@@ -2332,7 +2381,7 @@ snapshots:
   '@fastify/ajv-compiler@4.0.8':
     dependencies:
       ajv: 8.20.0
-      ajv-formats: 3.0.1(ajv@8.20.0)
+      ajv-formats: 3.0.1
       fast-uri: 4.2.4
 
   '@fastify/deepmerge@3.2.4': {}
@@ -2779,6 +2828,10 @@ snapshots:
 
   abstract-logging@2.0.1: {}
 
+  ajv-formats@3.0.1:
+    dependencies:
+      ajv: 8.20.0
+
   ajv-formats@3.0.1(ajv@8.20.0):
     optionalDependencies:
       ajv: 8.20.0
@@ -3082,7 +3135,7 @@ snapshots:
     dependencies:
       '@fastify/merge-json-schemas': 0.2.2
       ajv: 8.20.0
-      ajv-formats: 3.0.1(ajv@8.20.0)
+      ajv-formats: 3.0.1
       fast-uri: 4.2.4
       json-schema-ref-resolver: 3.0.1
       rfdc: 1.4.1

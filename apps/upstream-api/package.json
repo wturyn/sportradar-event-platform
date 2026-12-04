@@ -10,11 +10,9 @@
     "openapi:export": "tsx src/bin/export-openapi.ts"
   },
   "dependencies": {
-    "@fastify/swagger": "^9.9.5",
-    "@fastify/swagger-ui": "^6.1.5",
-    "@fastify/type-provider-typebox": "^6.3.0",
     "@sep/db": "workspace:*",
     "@sep/domain": "workspace:*",
+    "@sep/http": "workspace:*",
     "@sep/read-model": "workspace:*",
     "@sep/schemas": "workspace:*",
     "fastify": "^5.12.8",

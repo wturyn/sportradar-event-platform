@@ -5,7 +5,7 @@ import {
   type SaveEventError,
 } from "@sep/domain";
 import type { ProblemDetails } from "@sep/schemas";
-import { problem } from "./problem.js";
+import { problem } from "@sep/http";
 
 export type CommandError = DomainError | CreateEventError | SaveEventError;
 

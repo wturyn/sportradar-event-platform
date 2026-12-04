@@ -1,43 +1,40 @@
-import { randomUUID } from "node:crypto";
-import type { TypeBoxTypeProvider } from "@fastify/type-provider-typebox";
-import Fastify from "fastify";
+import {
+  createServer,
+  registerHealthRoutes,
+  registerOpenApi,
+  type AppInstance,
+  type HealthDependencies,
+  type ServerOptions,
+} from "@sep/http";
 import { registerEventRoutes, type EventDependencies } from "./events/routes.js";
-import { registerErrorHandling } from "./http/error-handler.js";
-import { registerHealthRoutes, type HealthDependencies } from "./http/health.js";
-import { registerOpenApi } from "./http/openapi.js";
-import type { AppInstance, LoggerOptions } from "./http/types.js";
 
 export type AppDependencies = HealthDependencies & EventDependencies;
 
-export type AppOptions = {
-  readonly logger: LoggerOptions;
+export const OPENAPI_INFO = {
+  title: "Sports Event Platform: upstream API",
+  version: "1.0.0",
+  description: [
+    "Write API for operators and integrations: create events, add incidents, reschedule.",
+    "",
+    "Optimistic locking: every event response has an `ETag` header with the event version.",
+    "Commands on an existing event need the `If-Match` header with that value.",
+    "A different version gives `412`, a missing header gives `428`.",
+    "",
+    "Errors use RFC 9457 Problem Details (`application/problem+json`) with a stable `code`.",
+  ].join("\n"),
+  tags: [
+    { name: "events", description: "Create and read events" },
+    { name: "commands", description: "Change an existing event (needs If-Match)" },
+    { name: "health", description: "Liveness and readiness" },
+  ],
 };
 
-export const buildApp = (deps: AppDependencies, options: AppOptions): AppInstance => {
-  const app = Fastify({
-    logger: options.logger,
-    requestIdHeader: "x-request-id",
-    genReqId: () => randomUUID(),
-    ajv: {
-      customOptions: {
-        removeAdditional: false,
-        coerceTypes: "array",
-        useDefaults: true,
-        allErrors: true,
-      },
-    },
-  }).withTypeProvider<TypeBoxTypeProvider>();
-
-  app.addHook("onSend", async (request, reply) => {
-    reply.header("x-request-id", request.id);
-  });
-
-  registerErrorHandling(app);
-  registerOpenApi(app);
+export const buildApp = (deps: AppDependencies, options: ServerOptions): AppInstance => {
+  const app = createServer(options);
+  registerOpenApi(app, OPENAPI_INFO);
   void app.register(async (routes) => {
     registerHealthRoutes(routes, deps);
     registerEventRoutes(routes, deps);
   });
-
   return app;
 };

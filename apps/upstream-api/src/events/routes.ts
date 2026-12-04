@@ -27,8 +27,7 @@ import type { FastifyReply, FastifyRequest } from "fastify";
 import type { Kysely } from "kysely";
 import { Type } from "typebox";
 import { commandErrorToProblem } from "../http/domain-errors.js";
-import { problem, sendProblem } from "../http/problem.js";
-import type { AppInstance } from "../http/types.js";
+import { problem, sendProblem, type AppInstance } from "@sep/http";
 import { findEventDto, listEvents } from "@sep/read-model";
 import { parseCreateEvent, parseIfMatch, parseIncident, parseReschedule } from "./requests.js";
 

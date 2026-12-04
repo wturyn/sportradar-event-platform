@@ -68,5 +68,30 @@ services:
       retries: 10
     restart: unless-stopped
 
+  downstream-api:
+    build:
+      context: .
+      dockerfile: apps/downstream-api/Dockerfile
+    image: sep-downstream-api
+    environment:
+      READ_DATABASE_URL: ${READ_DATABASE_URL:-postgres://sep:sep@postgres:5432/sep}
+      PORT: "3001"
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    ports:
+      - "${DOWNSTREAM_PORT:-3001}:3001"
+    depends_on:
+      seed:
+        condition: service_completed_successfully
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3001/health/ready').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
 volumes:
   postgres-data:

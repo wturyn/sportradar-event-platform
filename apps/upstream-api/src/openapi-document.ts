@@ -1,5 +1,6 @@
 import { createDatabase } from "@sep/db";
 import { eventId, incidentId, orThrow } from "@sep/domain";
+import { openApiDocumentOf } from "@sep/http";
 import { v7 as uuidv7 } from "uuid";
 import { buildApp } from "./app.js";
 import { createEventRepository } from "./events/event-repository.js";
@@ -19,7 +20,7 @@ export const buildOpenApiDocument = async (): Promise<unknown> => {
   );
   try {
     await app.ready();
-    return app.swagger();
+    return openApiDocumentOf(app);
   } finally {
     await app.close();
     await db.destroy();

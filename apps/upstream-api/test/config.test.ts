@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { ConfigError, loadConfig } from "../src/config.js";
+import { ConfigError } from "@sep/http";
+import { loadConfig } from "../src/config.js";
 
 const DATABASE_URL = "postgres://sep:sep@localhost:5432/sep";
 

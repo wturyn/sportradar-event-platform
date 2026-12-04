@@ -2,7 +2,7 @@ import { eventId, incidentId, orThrow } from "@sep/domain";
 import { v7 as uuidv7 } from "uuid";
 import { buildApp } from "../../src/app.js";
 import { createEventRepository } from "../../src/events/event-repository.js";
-import type { AppInstance } from "../../src/http/types.js";
+import type { AppInstance } from "@sep/http";
 import { startDatabase, type TestDatabase } from "./database.js";
 
 export type TestApi = {

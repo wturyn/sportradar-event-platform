@@ -1,0 +1,1346 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Sports Event Platform: downstream API",
+    "version": "1.0.0",
+    "description": "Read API for consumers (web, mobile, internal services): single events and filtered lists.\n\nHTTP caching: every event response has an `ETag` header (the event version) and `Cache-Control`.\nSend the ETag as `If-None-Match` to get `304 Not Modified` while the event has not changed.\n\nErrors use RFC 9457 Problem Details (`application/problem+json`) with a stable `code`."
+  },
+  "components": {
+    "schemas": {
+      "def-0": {
+        "type": "object",
+        "required": [
+          "id",
+          "sport",
+          "status",
+          "startTime",
+          "venue",
+          "competition",
+          "homeCompetitor",
+          "awayCompetitor",
+          "score",
+          "periods",
+          "live",
+          "version",
+          "updatedAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sport": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "football"
+                ]
+              },
+              {
+                "type": "string",
+                "enum": [
+                  "ice_hockey"
+                ]
+              },
+              {
+                "type": "string",
+                "enum": [
+                  "volleyball"
+                ]
+              }
+            ]
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "scheduled"
+                ]
+              },
+              {
+                "type": "string",
+                "enum": [
+                  "live"
+                ]
+              },
+              {
+                "type": "string",
+                "enum": [
+                  "finished"
+                ]
+              }
+            ]
+          },
+          "startTime": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "venue": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "competition": {
+            "anyOf": [
+              {
+                "type": "object",
+                "required": [
+                  "id",
+                  "name"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "name": {
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "homeCompetitor": {
+            "type": "object",
+            "required": [
+              "id",
+              "name"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false
+          },
+          "awayCompetitor": {
+            "type": "object",
+            "required": [
+              "id",
+              "name"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false
+          },
+          "score": {
+            "type": "object",
+            "required": [
+              "home",
+              "away"
+            ],
+            "properties": {
+              "home": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "away": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "additionalProperties": false
+          },
+          "periods": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "period",
+                "periodKind",
+                "home",
+                "away"
+              ],
+              "properties": {
+                "period": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "periodKind": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "enum": [
+                        "regular"
+                      ]
+                    },
+                    {
+                      "type": "string",
+                      "enum": [
+                        "overtime"
+                      ]
+                    },
+                    {
+                      "type": "string",
+                      "enum": [
+                        "shootout"
+                      ]
+                    }
+                  ]
+                },
+                "home": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "away": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "live": {
+            "anyOf": [
+              {
+                "type": "object",
+                "required": [
+                  "period",
+                  "periodKind",
+                  "phase"
+                ],
+                "properties": {
+                  "period": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "periodKind": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "regular"
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "enum": [
+                          "overtime"
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "enum": [
+                          "shootout"
+                        ]
+                      }
+                    ]
+                  },
+                  "phase": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "playing"
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "enum": [
+                          "break"
+                        ]
+                      }
+                    ]
+                  }
+                },
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false,
+        "title": "EventDto"
+      }
+    }
+  },
+  "paths": {
+    "/health/live": {
+      "get": {
+        "summary": "Liveness: the process runs",
+        "tags": [
+          "health"
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response"
+          }
+        }
+      }
+    },
+    "/health/ready": {
+      "get": {
+        "summary": "Readiness: the database responds",
+        "tags": [
+          "health"
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response"
+          }
+        }
+      }
+    },
+    "/events": {
+      "get": {
+        "summary": "List events",
+        "tags": [
+          "events"
+        ],
+        "description": "Filters can be combined. Cursor pagination: pass nextCursor from the previous page as cursor. from is included, to is not.",
+        "parameters": [
+          {
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "football"
+                  ]
+                },
+                {
+                  "type": "string",
+                  "enum": [
+                    "ice_hockey"
+                  ]
+                },
+                {
+                  "type": "string",
+                  "enum": [
+                    "volleyball"
+                  ]
+                }
+              ]
+            },
+            "in": "query",
+            "name": "sport",
+            "required": false
+          },
+          {
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "scheduled"
+                  ]
+                },
+                {
+                  "type": "string",
+                  "enum": [
+                    "live"
+                  ]
+                },
+                {
+                  "type": "string",
+                  "enum": [
+                    "finished"
+                  ]
+                }
+              ]
+            },
+            "in": "query",
+            "name": "status",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "in": "query",
+            "name": "from",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "in": "query",
+            "name": "to",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "query",
+            "name": "competitorId",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "query",
+            "name": "competitionId",
+            "required": false
+          },
+          {
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "asc"
+                  ]
+                },
+                {
+                  "type": "string",
+                  "enum": [
+                    "desc"
+                  ]
+                }
+              ]
+            },
+            "in": "query",
+            "name": "order",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            },
+            "in": "query",
+            "name": "limit",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "in": "query",
+            "name": "cursor",
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "items",
+                    "nextCursor"
+                  ],
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/def-0"
+                      }
+                    },
+                    "nextCursor": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "instance": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "VALIDATION_ERROR"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "ROUTE_NOT_FOUND"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "EVENT_NOT_FOUND"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "DUPLICATE_EVENT"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "VERSION_MISMATCH"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "PRECONDITION_REQUIRED"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "INVALID_TRANSITION"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "PERIOD_MISMATCH"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "INVALID_POINTS"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "PERIOD_NOT_COMPLETE"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "EVENT_NOT_COMPLETE"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "RESCHEDULE_NOT_ALLOWED"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "UNKNOWN_REFERENCE"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "SAME_COMPETITORS"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "COMPETITOR_NOT_IN_EVENT"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "RATE_LIMITED"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "INTERNAL_ERROR"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "SERVICE_UNAVAILABLE"
+                          ]
+                        }
+                      ]
+                    },
+                    "field": {
+                      "type": "string"
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        },
+                        "additionalProperties": false
+                      }
+                    },
+                    "existingEventId": {
+                      "type": "string",
+                      "format": "uuid"
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/events/{id}": {
+      "get": {
+        "summary": "Get one event",
+        "tags": [
+          "events"
+        ],
+        "description": "The ETag header is the event version. Send it as If-None-Match to get 304 Not Modified while the event has not changed. Cache-Control depends on the status: live 2 s, scheduled 30 s, finished 1 h.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "header",
+            "name": "if-none-match",
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "sport",
+                    "status",
+                    "startTime",
+                    "venue",
+                    "competition",
+                    "homeCompetitor",
+                    "awayCompetitor",
+                    "score",
+                    "periods",
+                    "live",
+                    "version",
+                    "updatedAt"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "sport": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "football"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "ice_hockey"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "volleyball"
+                          ]
+                        }
+                      ]
+                    },
+                    "status": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "scheduled"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "live"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "finished"
+                          ]
+                        }
+                      ]
+                    },
+                    "startTime": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "venue": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 200
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "competition": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "id",
+                            "name"
+                          ],
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            "name": {
+                              "type": "string"
+                            }
+                          },
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "homeCompetitor": {
+                      "type": "object",
+                      "required": [
+                        "id",
+                        "name"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "name": {
+                          "type": "string"
+                        }
+                      },
+                      "additionalProperties": false
+                    },
+                    "awayCompetitor": {
+                      "type": "object",
+                      "required": [
+                        "id",
+                        "name"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "name": {
+                          "type": "string"
+                        }
+                      },
+                      "additionalProperties": false
+                    },
+                    "score": {
+                      "type": "object",
+                      "required": [
+                        "home",
+                        "away"
+                      ],
+                      "properties": {
+                        "home": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "away": {
+                          "type": "integer",
+                          "minimum": 0
+                        }
+                      },
+                      "additionalProperties": false
+                    },
+                    "periods": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "period",
+                          "periodKind",
+                          "home",
+                          "away"
+                        ],
+                        "properties": {
+                          "period": {
+                            "type": "integer",
+                            "minimum": 1
+                          },
+                          "periodKind": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "regular"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "overtime"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "shootout"
+                                ]
+                              }
+                            ]
+                          },
+                          "home": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "away": {
+                            "type": "integer",
+                            "minimum": 0
+                          }
+                        },
+                        "additionalProperties": false
+                      }
+                    },
+                    "live": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "period",
+                            "periodKind",
+                            "phase"
+                          ],
+                          "properties": {
+                            "period": {
+                              "type": "integer",
+                              "minimum": 1
+                            },
+                            "periodKind": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "regular"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "overtime"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "shootout"
+                                  ]
+                                }
+                              ]
+                            },
+                            "phase": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "playing"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "break"
+                                  ]
+                                }
+                              ]
+                            }
+                          },
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "version": {
+                      "type": "integer",
+                      "minimum": 1
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not Modified: the event did not change. No body."
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "instance": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "VALIDATION_ERROR"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "ROUTE_NOT_FOUND"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "EVENT_NOT_FOUND"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "DUPLICATE_EVENT"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "VERSION_MISMATCH"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "PRECONDITION_REQUIRED"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "INVALID_TRANSITION"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "PERIOD_MISMATCH"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "INVALID_POINTS"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "PERIOD_NOT_COMPLETE"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "EVENT_NOT_COMPLETE"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "RESCHEDULE_NOT_ALLOWED"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "UNKNOWN_REFERENCE"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "SAME_COMPETITORS"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "COMPETITOR_NOT_IN_EVENT"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "RATE_LIMITED"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "INTERNAL_ERROR"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "SERVICE_UNAVAILABLE"
+                          ]
+                        }
+                      ]
+                    },
+                    "field": {
+                      "type": "string"
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        },
+                        "additionalProperties": false
+                      }
+                    },
+                    "existingEventId": {
+                      "type": "string",
+                      "format": "uuid"
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "instance": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "VALIDATION_ERROR"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "ROUTE_NOT_FOUND"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "EVENT_NOT_FOUND"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "DUPLICATE_EVENT"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "VERSION_MISMATCH"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "PRECONDITION_REQUIRED"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "INVALID_TRANSITION"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "PERIOD_MISMATCH"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "INVALID_POINTS"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "PERIOD_NOT_COMPLETE"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "EVENT_NOT_COMPLETE"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "RESCHEDULE_NOT_ALLOWED"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "UNKNOWN_REFERENCE"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "SAME_COMPETITORS"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "COMPETITOR_NOT_IN_EVENT"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "RATE_LIMITED"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "INTERNAL_ERROR"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "SERVICE_UNAVAILABLE"
+                          ]
+                        }
+                      ]
+                    },
+                    "field": {
+                      "type": "string"
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        },
+                        "additionalProperties": false
+                      }
+                    },
+                    "existingEventId": {
+                      "type": "string",
+                      "format": "uuid"
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "tags": [
+    {
+      "name": "events",
+      "description": "Read events"
+    },
+    {
+      "name": "health",
+      "description": "Liveness and readiness"
+    }
+  ]
+}

@@ -7,7 +7,7 @@ import { v7 as uuidv7 } from "uuid";
 import { afterAll, afterEach, describe, expect, it } from "vitest";
 import { buildApp, type AppDependencies } from "../src/app.js";
 import { createEventRepository } from "../src/events/event-repository.js";
-import type { AppInstance } from "../src/http/types.js";
+import type { AppInstance } from "@sep/http";
 
 const unusedDb = createDatabase({ connectionString: "postgres://unused@127.0.0.1:1/unused" });
 

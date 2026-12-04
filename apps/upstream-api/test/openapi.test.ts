@@ -7,7 +7,7 @@ import { v7 as uuidv7 } from "uuid";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { buildApp } from "../src/app.js";
 import { createEventRepository } from "../src/events/event-repository.js";
-import type { AppInstance } from "../src/http/types.js";
+import type { AppInstance } from "@sep/http";
 import { buildOpenApiDocument } from "../src/openapi-document.js";
 
 const Operation = Type.Object({
