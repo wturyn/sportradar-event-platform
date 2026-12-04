@@ -233,7 +233,13 @@ importers:
       typebox:
         specifier: ^1.4.7
         version: 1.4.7
+      uuid:
+        specifier: ^14.0.3
+        version: 14.0.3
     devDependencies:
+      '@testcontainers/postgresql':
+        specifier: ^12.2.2
+        version: 12.2.2(bare-buffer@3.7.4)
       pino-pretty:
         specifier: ^13.2.0
         version: 13.2.0
@@ -1988,6 +1994,10 @@ packages:
   util-deprecate@1.0.2:
     resolution: {integrity: sha512-EPD5q1uXyFxJpCrLnCc1nHnq3gOa6DZBocAIiI2TaSCA7VCJ1UJDMagCzIkXNsUYfD1daK//LTEQ8xiIbrHtcw==}
 
+  uuid@14.0.3:
+    resolution: {integrity: sha512-Sc5u1VVln93y1Xnz4R+CunOZc7R9LUcTmhj7Rc7Eg3HVcf7rVn2FOoa812fe0W8p3jD7xeoGSYbfqCGGH2B6xw==}
+    hasBin: true
+
   vite@8.4.1:
     resolution: {integrity: sha512-2bl8n3+GkKBKQQR8CZC+t+3NvjWCBNh9S0Dbfu7hr7+Jjeg71jcZk7uKF6mo8GZXjIws+Nl6jhvAfHUO320VuQ==}
     engines: {node: ^20.19.0 || >=22.12.0}
@@ -3604,6 +3614,8 @@ snapshots:
   undici@8.14.0: {}
 
   util-deprecate@1.0.2: {}
+
+  uuid@14.0.3: {}
 
   vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(tsx@4.23.15)(yaml@2.9.1):
     dependencies:

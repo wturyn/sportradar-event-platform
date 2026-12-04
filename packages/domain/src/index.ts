@@ -1,3 +1,4 @@
+export { assertNever } from "./assert-never.js";
 export {
   applyIncident,
   endEvent,
@@ -65,3 +66,13 @@ export { venue } from "./venue.js";
 export type { Venue } from "./venue.js";
 export { INITIAL_VERSION, nextVersion, version } from "./version.js";
 export type { Version } from "./version.js";
+export type {
+  CreateEventError,
+  DuplicateEvent,
+  EventRepository,
+  ReferenceField,
+  SaveEventError,
+  UnknownReference,
+  VersionMismatch,
+} from "./event-repository.js";
+export { append, lastOf } from "./non-empty-array.js";

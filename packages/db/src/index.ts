@@ -17,3 +17,10 @@ export type {
 export { migrateToLatest } from "./migrate.js";
 export { DEMO_COMPETITIONS, DEMO_COMPETITORS, seedDemoData } from "./seed.js";
 export type { DemoEntry } from "./seed.js";
+export {
+  CHECK_VIOLATION,
+  databaseErrorOf,
+  FOREIGN_KEY_VIOLATION,
+  UNIQUE_VIOLATION,
+} from "./errors.js";
+export type { DatabaseErrorInfo } from "./errors.js";
