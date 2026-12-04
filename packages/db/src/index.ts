@@ -15,3 +15,5 @@ export type {
   SportsTable,
 } from "./database.js";
 export { migrateToLatest } from "./migrate.js";
+export { DEMO_COMPETITIONS, DEMO_COMPETITORS, seedDemoData } from "./seed.js";
+export type { DemoEntry } from "./seed.js";

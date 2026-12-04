@@ -11,7 +11,8 @@
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc -p tsconfig.json",
-    "migrate": "node dist/bin/migrate.js"
+    "migrate": "node dist/bin/migrate.js",
+    "seed": "node dist/bin/seed.js"
   },
   "dependencies": {
     "kysely": "^0.29.9",
