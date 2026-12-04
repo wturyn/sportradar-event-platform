@@ -5123,6 +5123,146 @@
           }
         }
       }
+    },
+    "/competitors": {
+      "get": {
+        "summary": "List competitors",
+        "tags": [
+          "dictionaries"
+        ],
+        "description": "All competitors, sorted by sport and name. Use the id as homeCompetitorId or awayCompetitorId, and in points_scored incidents.",
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "items"
+                  ],
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "sport",
+                          "name"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "sport": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "football"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "ice_hockey"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "volleyball"
+                                ]
+                              }
+                            ]
+                          },
+                          "name": {
+                            "type": "string"
+                          }
+                        },
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/competitions": {
+      "get": {
+        "summary": "List competitions",
+        "tags": [
+          "dictionaries"
+        ],
+        "description": "All competitions, sorted by sport and name. Use the id as competitionId when you create an event.",
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "items"
+                  ],
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "sport",
+                          "name"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "sport": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "football"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "ice_hockey"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "volleyball"
+                                ]
+                              }
+                            ]
+                          },
+                          "name": {
+                            "type": "string"
+                          }
+                        },
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "tags": [
@@ -5133,6 +5273,10 @@
     {
       "name": "commands",
       "description": "Change an existing event (needs If-Match)"
+    },
+    {
+      "name": "dictionaries",
+      "description": "Competitors and competitions to use in events"
     },
     {
       "name": "health",

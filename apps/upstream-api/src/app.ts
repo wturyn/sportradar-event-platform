@@ -6,6 +6,7 @@ import {
   type HealthDependencies,
   type ServerOptions,
 } from "@sep/http";
+import { registerDictionaryRoutes } from "./dictionaries/routes.js";
 import { registerEventRoutes, type EventDependencies } from "./events/routes.js";
 
 export type AppDependencies = HealthDependencies & EventDependencies;
@@ -25,6 +26,7 @@ export const OPENAPI_INFO = {
   tags: [
     { name: "events", description: "Create and read events" },
     { name: "commands", description: "Change an existing event (needs If-Match)" },
+    { name: "dictionaries", description: "Competitors and competitions to use in events" },
     { name: "health", description: "Liveness and readiness" },
   ],
 };
@@ -35,6 +37,7 @@ export const buildApp = (deps: AppDependencies, options: ServerOptions): AppInst
   void app.register(async (routes) => {
     registerHealthRoutes(routes, deps);
     registerEventRoutes(routes, deps);
+    registerDictionaryRoutes(routes, deps);
   });
   return app;
 };

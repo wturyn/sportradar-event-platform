@@ -26,3 +26,4 @@ export {
   PointsScoredBody,
   RescheduleBody,
 } from "./requests.js";
+export { CompetitionList, CompetitorList, DictionaryEntry } from "./dictionary.js";

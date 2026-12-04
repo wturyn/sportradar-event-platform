@@ -85,6 +85,8 @@ describe("OpenAPI document", () => {
         "get /events/{id}",
         "post /events/{id}/incidents",
         "post /events/{id}/reschedule",
+        "get /competitors",
+        "get /competitions",
       ]),
     );
   });
