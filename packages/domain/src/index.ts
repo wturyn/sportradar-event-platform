@@ -1,7 +1,21 @@
+export {
+  applyIncident,
+  endEvent,
+  endPeriod,
+  scorePoints,
+  startEvent,
+  startPeriod,
+} from "./apply-incident.js";
 export type { Brand } from "./brand.js";
 export { createEvent } from "./create-event.js";
 export type { CreateEventInput } from "./create-event.js";
-export type { DomainError, RescheduleNotAllowed, SameCompetitors } from "./domain-error.js";
+export type {
+  CompetitorNotInEvent,
+  DomainError,
+  PeriodMismatch,
+  RescheduleNotAllowed,
+  SameCompetitors,
+} from "./domain-error.js";
 export { invalidValue } from "./errors.js";
 export type { InvalidValue } from "./errors.js";
 export type {
@@ -14,8 +28,19 @@ export type {
   PlayingEvent,
   ScheduledEvent,
 } from "./event.js";
+export type {
+  EventEnded,
+  EventStarted,
+  Incident,
+  IncidentType,
+  PeriodEnded,
+  PeriodStarted,
+  PointsScored,
+} from "./incident.js";
 export { competitionId, competitorId, eventId, incidentId } from "./ids.js";
 export type { CompetitionId, CompetitorId, EventId, IncidentId } from "./ids.js";
+export { occurredAt } from "./occurred-at.js";
+export type { OccurredAt } from "./occurred-at.js";
 export { FIRST_PERIOD, nextPeriod, PERIOD_KINDS, periodNumber, PHASES } from "./period.js";
 export type { PeriodKind, PeriodNumber, Phase } from "./period.js";
 export { reschedule } from "./reschedule.js";

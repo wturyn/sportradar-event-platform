@@ -4,9 +4,10 @@ import type { Score } from "./score.js";
 import type { Sport } from "./sport.js";
 import type { StartTime } from "./start-time.js";
 import type { Venue } from "./venue.js";
+import type { NonEmptyArray } from "./non-empty-array.js";
 import type { Version } from "./version.js";
 
-export type NonEmptyArray<T> = readonly [T, ...T[]];
+export type { NonEmptyArray } from "./non-empty-array.js";
 
 type EventBase = {
   readonly id: EventId;
