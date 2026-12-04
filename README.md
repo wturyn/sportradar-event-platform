@@ -7,25 +7,101 @@ Backend for managing scheduled sports events (football, ice hockey, volleyball) 
 - **downstream-api** - read side: single event + filtered lists for consumers. Cached, rate limited.
 - Both share one Postgres (primary for upstream, read replica for downstream in production).
 
-
 ## Setup
-- Requirements: Docker, Node.js v26 (`.nvmrc`), pnpm
-- `docker compose up` - starts Postgres, Redis, runs `migrate` + `seed`, starts both APIs (defaults in `compose.yml`, no `.env` needed)
-- Swagger UI: TODO (ports)
-- Tests: `pnpm test` (needs Docker for Testcontainers)
-- TODO: exact commands after implementation
+
+### Requirements
+- Docker (with Docker Compose)
+- for local development and tests: Node.js 26 (`.nvmrc`) + pnpm 12 via Corepack: `npm install --global corepack && corepack enable` (Node 25+ doesn't bundle Corepack)
+
+### Run everything
+```bash
+docker compose up -d --build
+```
+- starts Postgres 19, Redis 8, runs `migrate` and `seed` once, starts both APIs
+- no `.env` needed - defaults in `compose.yml`, all variables in `.env.example`
+- upstream API: http://localhost:3000 - Swagger UI: http://localhost:3000/docs
+- downstream API: http://localhost:3001 - Swagger UI: http://localhost:3001/docs
+- stop: `docker compose down` (add `-v` to remove the database volume)
+
+### Tests and checks
+```bash
+pnpm install
+pnpm build
+pnpm typecheck
+pnpm lint
+pnpm format:check
+pnpm test          # needs Docker running (Testcontainers starts Postgres and Redis)
+```
+
+### Local development (without the API containers)
+```bash
+docker compose up -d postgres redis migrate seed
+pnpm build
+DATABASE_URL=postgres://sep:sep@localhost:5432/sep LOG_FORMAT=pretty pnpm --filter @sep/upstream-api dev
+READ_DATABASE_URL=postgres://sep:sep@localhost:5432/sep REDIS_URL=redis://localhost:6379 PORT=3001 LOG_FORMAT=pretty pnpm --filter @sep/downstream-api dev
+```
+
+### OpenAPI
+- generated from the TypeBox route schemas
+- exported files: `apps/upstream-api/openapi.json`, `apps/downstream-api/openapi.json`
+- after a route change: `pnpm openapi:export` (a test fails if the file is stale)
+
+## Example: a match through the API
+
+Demo IDs taken from the seed, also via `GET /competitors` and `GET /competitions`:
+
+```bash
+UP=http://localhost:3000
+DOWN=http://localhost:3001
+SALZBURG=01900000-0000-7000-8000-000000000101
+STURM=01900000-0000-7000-8000-000000000102
+
+# create - 201, ETag "1"
+curl -i -X POST $UP/events -H 'content-type: application/json' -d "{
+  \"sport\": \"football\",
+  \"homeCompetitorId\": \"$SALZBURG\",
+  \"awayCompetitorId\": \"$STURM\",
+  \"competitionId\": \"01900000-0000-7000-8000-000000001101\",
+  \"startTime\": \"2025-07-18T18:30:00+02:00\",
+  \"venue\": \"Red Bull Arena\"
+}"
+ID=<id from the response>
+
+# start - needs If-Match with the current ETag - 201, ETag "2"
+curl -i -X POST $UP/events/$ID/incidents -H 'content-type: application/json' -H 'if-match: "1"' \
+  -d '{"type": "event_started", "occurredAt": "2025-07-18T18:30:00+02:00"}'
+
+# goal - 201, ETag "3"
+curl -i -X POST $UP/events/$ID/incidents -H 'content-type: application/json' -H 'if-match: "2"' \
+  -d "{\"type\": \"points_scored\", \"occurredAt\": \"2025-07-18T18:41:00+02:00\", \"competitorId\": \"$SALZBURG\", \"points\": 1}"
+
+# same request again with the old ETag - 412 VERSION_MISMATCH (a retry can't add the goal twice)
+curl -i -X POST $UP/events/$ID/incidents -H 'content-type: application/json' -H 'if-match: "2"' \
+  -d "{\"type\": \"points_scored\", \"occurredAt\": \"2025-07-18T18:41:00+02:00\", \"competitorId\": \"$SALZBURG\", \"points\": 1}"
+
+# end of first half - 201, ETag "4"
+curl -i -X POST $UP/events/$ID/incidents -H 'content-type: application/json' -H 'if-match: "3"' \
+  -d '{"type": "period_ended", "occurredAt": "2025-07-18T19:17:00+02:00", "period": 1, "periodKind": "regular"}'
+
+# consumer read - ETag + Cache-Control, then 304 with If-None-Match
+curl -i $DOWN/events/$ID
+curl -i $DOWN/events/$ID -H 'if-none-match: "4"'
+
+# consumer list - live football events, newest first
+curl -s "$DOWN/events?sport=football&status=live&order=desc&limit=10"
+```
 
 # Decisions
 ## Architecture
 - Upstream API and downstream API are seperate apps. No GUI.
 - Both use the same database but seperately defined connection urls in `compose.yml` to signify that upstream api should use primary database and downstream should use read replica.
 - Downstream API uses redis for caching and throttling.
-- Monorepo with both apps + packages: domain, schemas, read model and db
+- Monorepo with both apps + packages: domain, schemas, read model, http and db
 ## Tooling
 - Node.js v26 - current active LTS + .nvmrc + engines in package.json + dockerfile base image
 - Typescript
     - `strict: true` plus
-    - `noUncheckedIndexAccess`
+    - `noUncheckedIndexedAccess`
     - `exactOptionalPropertyTypes`
     - `verbatimModuleSyntax` + esm
     - `noImplicitOverride`
@@ -38,7 +114,7 @@ Backend for managing scheduled sports events (football, ice hockey, volleyball) 
 - Validation: TypeBox - native JSON schema works well with fastify builtin validator
 - Test runner: Vitest - monorepo support, typescript support with no extra config, fast
 - Integration test: Testcontainers - clean state for each run (same behaviour locally and in CI),
-- Monorepo: pnp workspaces
+- Monorepo: pnpm workspaces
 - Linter: oxlint - fast
 - Formatter: oxfmt - fast
 - Logging: pino - built into fastify
@@ -47,7 +123,7 @@ Backend for managing scheduled sports events (football, ice hockey, volleyball) 
 - DB types: Kysely interface written by hand (codegen needs running DB) - risk of drift covered by integration tests
 - IDs: UUIDv7 - generated in upstream app, time-ordered (better B-tree inserts)
 - Config: env vars validated with TypeBox at startup (fail fast), defaults only in `compose.yml`
-- CI: GitHub Actions - install, typecheck, oxlint, format check, tests
+- CI: GitHub Actions - install, build, typecheck, oxlint, format check, tests (with Testcontainers), docker images build
 
 ### Alternatives considered
 - Prisma/TypeORM - ORM models leak into domain, weak control over SQL
@@ -65,10 +141,10 @@ Backend for managing scheduled sports events (football, ice hockey, volleyball) 
     - tools for optimistic locking: If-Match with ETag
 ### Upstream endpoints
 #### `POST /events`
-- Creates and event.
-- Body: sport, homeCompetitorId, awayCompetitorId, startTime, venue
+- Creates an event.
+- Body: sport, homeCompetitorId, awayCompetitorId, competitionId?, startTime, venue?
 - Returns: `201`, event DTO, Etag (version)
-- Errors: 409 DUPLICATE_EVENT, 422 SAME_COMPETITORS, UNKNOWN_REFERECE, SPORT_MISMATCH
+- Errors: 409 DUPLICATE_EVENT, 422 SAME_COMPETITORS, UNKNOWN_REFERECE
 
 #### `GET /events`
 - Lists events (mostly for operators and testing), reads from primary, no cache.
@@ -209,20 +285,32 @@ Backend for managing scheduled sports events (football, ice hockey, volleyball) 
 
 - Most tests in 1-3 - fast, no infrastructure. New sport = new rules + new test table + new generators, layers 4-6 unchanged.
 
+## Behavior under load and failure modes
+- reads scale out: downstream instances are stateless, read from replicas, shared Redis cache + rate limit counter
+- HTTP caching: `ETag` + `If-None-Match` -> `304` with no body
+- lists: keyset pagination - every page costs the same, no `COUNT(*)`, indexes match the filters
+- writes: optimistic locking with `version` - no row locks held between requests; conflicts are `412` for the client, two parallel writes -> exactly one wins
+- Redis down: cache bypassed, rate limiter fails open, readiness stays OK
+- database down: `503` with `Retry-After`, readiness `503`, liveness still `200`. Lost idle connection doesn't crash the process
+- graceful shutdown on `SIGTERM`
+
 ## Assumptions & limitations
 - Two competitors per event (home/away). Individual sports would need `event_competitors` table with qualifier.
 - One operator at a time per event - concurrent incidents get 412.
 - Locally one Postgres for both APIs - replica lag only in production.
 - Times stored in UTC, no venue timezone.
 - No auth.
-- No score corrections (disallowed goals).
+- Rate limiter fails open: while Redis is down (and for a moment after an instance starts, before Redis connects) requests are not counted.
+- Cache has no invalidation: a reader can see data up to the TTL old (live 2s, scheduled 30s, finished 1h).
+- Single flight request coalescing works only per instance
 
 ## With more time
-- Outbox + relay + Redis Streams - downstream cache updated by messages (with version guard) instead of TTL, SSE (or websockets) live push.
-- Postponed/cancelled/abandoned status, score corrections (`points_cancelled`).
+- Outbox + relay + Redis Streams - for SSE (or websockets) live push in downstream API.
 - Incident timeline endpoint, API for competitors/competitions, seasons, players.
 - Integrations (`external_id` + `source`), metadata (`jsonb`) - both non-breaking migrations.
 - Tennis-like hierarchical scoring.
+- More incident types, more rules for different games.
+- Competition phases with additional rules (for example group phase and knockout phase in football championships).
 
 
 
