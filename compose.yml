@@ -1,0 +1,72 @@
+name: sep
+
+x-upstream-image: &upstream-image
+  build:
+    context: .
+    dockerfile: apps/upstream-api/Dockerfile
+  image: sep-upstream-api
+
+x-database-url: &database-url
+  DATABASE_URL: ${DATABASE_URL:-postgres://sep:sep@postgres:5432/sep}
+
+services:
+  postgres:
+    image: postgres:19.0-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-sep}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-sep}
+      POSTGRES_DB: ${POSTGRES_DB:-sep}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  migrate:
+    <<: *upstream-image
+    command: ["node", "packages/db/dist/bin/migrate.js"]
+    environment:
+      <<: *database-url
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  seed:
+    <<: *upstream-image
+    command: ["node", "packages/db/dist/bin/seed.js"]
+    environment:
+      <<: *database-url
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: "no"
+
+  upstream-api:
+    <<: *upstream-image
+    environment:
+      <<: *database-url
+      PORT: "3000"
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    ports:
+      - "${UPSTREAM_PORT:-3000}:3000"
+    depends_on:
+      seed:
+        condition: service_completed_successfully
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3000/health/ready').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+volumes:
+  postgres-data:

@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { createDatabase } from "@sep/db";
 import { eventId, incidentId, orThrow } from "@sep/domain";
 import { Type, type Static } from "typebox";
@@ -7,6 +8,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { buildApp } from "../src/app.js";
 import { createEventRepository } from "../src/events/event-repository.js";
 import type { AppInstance } from "../src/http/types.js";
+import { buildOpenApiDocument } from "../src/openapi-document.js";
 
 const Operation = Type.Object({
   tags: Type.Array(Type.String()),
@@ -138,5 +140,13 @@ describe("OpenAPI document", () => {
 
     expect(response.statusCode).toBe(200);
     expect(response.headers["content-type"]).toContain("text/html");
+  });
+
+  it("matches the exported openapi.json (run pnpm openapi:export after a change)", async () => {
+    const exported: unknown = JSON.parse(
+      await readFile(new URL("../openapi.json", import.meta.url), "utf8"),
+    );
+
+    expect(exported).toEqual(await buildOpenApiDocument());
   });
 });

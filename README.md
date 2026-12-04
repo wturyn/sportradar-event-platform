@@ -20,7 +20,7 @@ Backend for managing scheduled sports events (football, ice hockey, volleyball) 
 - Upstream API and downstream API are seperate apps. No GUI.
 - Both use the same database but seperately defined connection urls in `compose.yml` to signify that upstream api should use primary database and downstream should use read replica.
 - Downstream API uses redis for caching and throttling.
-- Monorepo with both apps + packages: domain, schemas and db
+- Monorepo with both apps + packages: domain, schemas, read model and db
 ## Tooling
 - Node.js v26 - current active LTS + .nvmrc + engines in package.json + dockerfile base image
 - Typescript

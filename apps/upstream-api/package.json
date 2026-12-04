@@ -6,7 +6,8 @@
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc -p tsconfig.json",
     "start": "node dist/main.js",
-    "dev": "tsx watch src/main.ts"
+    "dev": "tsx watch src/main.ts",
+    "openapi:export": "tsx src/bin/export-openapi.ts"
   },
   "dependencies": {
     "@fastify/swagger": "^9.9.5",
