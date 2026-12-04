@@ -33,6 +33,7 @@ Backend for managing scheduled sports events (football, ice hockey, volleyball) 
     - build with `tsc` for production, `tsx watch` for development
 - DB: Postgres v19 - personal preference, also builtin UUIDv7
 - Query Layer (no orm): Kysely - type-safe query builder, explicit mappers to convert rows to domain types and back, transactions explicit in the code.
+-DB migrations: Kysely migrator,
 - Http framework: fastify (for both APIs): fast, good typescript support, easy openApi spec generation
 - Validation: TypeBox - native JSON schema works well with fastify builtin validator
 - Test runner: Vitest - monorepo support, typescript support with no extra config, fast
