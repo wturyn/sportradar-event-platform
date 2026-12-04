@@ -7,11 +7,13 @@ import type { AppInstance, LoggerOptions } from "./types.js";
 
 export type ServerOptions = {
   readonly logger: LoggerOptions;
+  readonly trustProxy?: boolean;
 };
 
 export const createServer = (options: ServerOptions): AppInstance => {
   const app = Fastify({
     logger: options.logger,
+    trustProxy: options.trustProxy ?? false,
     requestIdHeader: "x-request-id",
     genReqId: () => randomUUID(),
     ajv: {

@@ -1,16 +1,11 @@
 import type { FastifyReply } from "fastify";
 import type { EventStatus } from "@sep/schemas";
-
-const MAX_AGE_SECONDS: Readonly<Record<EventStatus, number>> = {
-  live: 2,
-  scheduled: 30,
-  finished: 3600,
-};
+import { CACHE_TTL_SECONDS } from "../cache/event-cache.js";
 
 export const LIST_MAX_AGE_SECONDS = 5;
 
 export const cacheControlFor = (status: EventStatus): string =>
-  `public, max-age=${MAX_AGE_SECONDS[status]}`;
+  `public, max-age=${CACHE_TTL_SECONDS[status]}`;
 
 export const listCacheControl = `public, max-age=${LIST_MAX_AGE_SECONDS}`;
 

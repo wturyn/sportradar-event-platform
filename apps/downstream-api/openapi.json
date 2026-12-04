@@ -3,7 +3,7 @@
   "info": {
     "title": "Sports Event Platform: downstream API",
     "version": "1.0.0",
-    "description": "Read API for consumers (web, mobile, internal services): single events and filtered lists.\n\nHTTP caching: every event response has an `ETag` header (the event version) and `Cache-Control`.\nSend the ETag as `If-None-Match` to get `304 Not Modified` while the event has not changed.\n\nErrors use RFC 9457 Problem Details (`application/problem+json`) with a stable `code`."
+    "description": "Read API for consumers (web, mobile, internal services): single events and filtered lists.\n\nHTTP caching: every event response has an `ETag` header (the event version) and `Cache-Control`.\nSend the ETag as `If-None-Match` to get `304 Not Modified` while the event has not changed.\n\nRate limit: each client IP has a limit for each time window, shared by all instances.\nOver the limit, the response is `429` with `Retry-After`.\n\nErrors use RFC 9457 Problem Details (`application/problem+json`) with a stable `code`."
   },
   "components": {
     "schemas": {
@@ -672,7 +672,7 @@
         "tags": [
           "events"
         ],
-        "description": "The ETag header is the event version. Send it as If-None-Match to get 304 Not Modified while the event has not changed. Cache-Control depends on the status: live 2 s, scheduled 30 s, finished 1 h.",
+        "description": "The ETag header is the event version. Send it as If-None-Match to get 304 Not Modified while the event has not changed. Cache-Control depends on the status: live 2 s, scheduled 30 s, finished 1 h. The server also caches single events in Redis with the same TTLs.",
         "parameters": [
           {
             "schema": {

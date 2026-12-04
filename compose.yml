@@ -26,6 +26,18 @@ services:
       timeout: 3s
       retries: 30
 
+  redis:
+    image: redis:8.12.0-alpine
+    command:
+      ["redis-server", "--maxmemory", "128mb", "--maxmemory-policy", "volatile-lru", "--save", ""]
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
   migrate:
     <<: *upstream-image
     command: ["node", "packages/db/dist/bin/migrate.js"]
@@ -75,6 +87,10 @@ services:
     image: sep-downstream-api
     environment:
       READ_DATABASE_URL: ${READ_DATABASE_URL:-postgres://sep:sep@postgres:5432/sep}
+      REDIS_URL: ${REDIS_URL:-redis://redis:6379}
+      RATE_LIMIT_MAX: ${RATE_LIMIT_MAX:-300}
+      RATE_LIMIT_WINDOW_MS: ${RATE_LIMIT_WINDOW_MS:-60000}
+      TRUST_PROXY: ${TRUST_PROXY:-false}
       PORT: "3001"
       LOG_LEVEL: ${LOG_LEVEL:-info}
     ports:
@@ -82,6 +98,8 @@ services:
     depends_on:
       seed:
         condition: service_completed_successfully
+      redis:
+        condition: service_healthy
     healthcheck:
       test:
         - CMD

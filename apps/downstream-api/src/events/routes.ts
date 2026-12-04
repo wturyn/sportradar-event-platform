@@ -1,6 +1,6 @@
 import type { Database } from "@sep/db";
 import { problem, sendProblem, type AppInstance } from "@sep/http";
-import { findEventDto, listEvents } from "@sep/read-model";
+import { listEvents } from "@sep/read-model";
 import { EventDto, EventIdParams, EventPage, ListEventsQuery, ProblemDetails } from "@sep/schemas";
 import type { Kysely } from "kysely";
 import { Type } from "typebox";
@@ -11,9 +11,11 @@ import {
   matchesIfNoneMatch,
   sendNotModified,
 } from "./http-cache.js";
+import type { LoadEvent } from "./event-loader.js";
 
 export type EventDependencies = {
   readonly db: Kysely<Database>;
+  readonly loadEvent: LoadEvent;
 };
 
 const IfNoneMatchHeaders = Type.Object({ "if-none-match": Type.Optional(Type.String()) });
@@ -54,7 +56,7 @@ export const registerEventRoutes = (app: AppInstance, deps: EventDependencies): 
         tags: ["events"],
         summary: "Get one event",
         description:
-          "The ETag header is the event version. Send it as If-None-Match to get 304 Not Modified while the event has not changed. Cache-Control depends on the status: live 2 s, scheduled 30 s, finished 1 h.",
+          "The ETag header is the event version. Send it as If-None-Match to get 304 Not Modified while the event has not changed. Cache-Control depends on the status: live 2 s, scheduled 30 s, finished 1 h. The server also caches single events in Redis with the same TTLs.",
         params: EventIdParams,
         headers: IfNoneMatchHeaders,
         response: {
@@ -66,7 +68,7 @@ export const registerEventRoutes = (app: AppInstance, deps: EventDependencies): 
       },
     },
     async (request, reply) => {
-      const dto = await findEventDto(deps.db, request.params.id);
+      const dto = await deps.loadEvent(request.params.id);
       if (dto === undefined) {
         return sendProblem(
           reply,

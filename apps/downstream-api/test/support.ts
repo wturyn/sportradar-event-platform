@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { once } from "node:events";
 import {
   createDatabase,
   DEMO_COMPETITORS,
@@ -8,35 +9,81 @@ import {
   type EventStatusValue,
 } from "@sep/db";
 import type { AppInstance } from "@sep/http";
+import { findEventDto } from "@sep/read-model";
 import { PostgreSqlContainer } from "@testcontainers/postgresql";
+import { RedisContainer, type StartedRedisContainer } from "@testcontainers/redis";
+import type { Redis } from "ioredis";
 import type { Kysely } from "kysely";
 import { buildApp } from "../src/app.js";
+import { createEventCache } from "../src/cache/event-cache.js";
+import { createRedis } from "../src/cache/redis.js";
+import { createCachedEventLoader } from "../src/events/event-loader.js";
 
 export const POSTGRES_IMAGE = "postgres:19.0-alpine";
+export const REDIS_IMAGE = "redis:8.12.0-alpine";
+
+export type TestApiOptions = {
+  readonly rateLimitMax?: number;
+};
 
 export type TestApi = {
   readonly app: AppInstance;
   readonly db: Kysely<Database>;
+  readonly redis: Redis;
+  readonly redisContainer: StartedRedisContainer;
+  readonly databaseCalls: () => number;
+  readonly buildInstance: () => Promise<AppInstance>;
   readonly stop: () => Promise<void>;
 };
 
-export const startApi = async (): Promise<TestApi> => {
-  const container = await new PostgreSqlContainer(POSTGRES_IMAGE).start();
-  const db = createDatabase({ connectionString: container.getConnectionUri() });
+const ignore = () => undefined;
+
+export const startApi = async (options: TestApiOptions = {}): Promise<TestApi> => {
+  const [postgres, redisContainer] = await Promise.all([
+    new PostgreSqlContainer(POSTGRES_IMAGE).start(),
+    new RedisContainer(REDIS_IMAGE).start(),
+  ]);
+  const db = createDatabase({ connectionString: postgres.getConnectionUri() });
   await migrateToLatest(db);
   await seedDemoData(db);
-  const app = buildApp(
-    { checkDatabase: () => Promise.resolve(), isShuttingDown: () => false, db },
-    { logger: false },
-  );
-  await app.ready();
+  const redis = createRedis({ url: redisContainer.getConnectionUrl(), onError: ignore });
+  if (redis.status !== "ready") {
+    await once(redis, "ready");
+  }
+  let calls = 0;
+  const loadFromDatabase = (id: string) => {
+    calls += 1;
+    return findEventDto(db, id);
+  };
+  const instances: AppInstance[] = [];
+  const buildInstance = async () => {
+    const instance = buildApp(
+      {
+        checkDatabase: () => Promise.resolve(),
+        isShuttingDown: () => false,
+        db,
+        loadEvent: createCachedEventLoader(createEventCache(redis, ignore), loadFromDatabase),
+        rateLimit: { redis, max: options.rateLimitMax ?? 100_000, timeWindowMs: 60_000 },
+      },
+      { logger: false },
+    );
+    await instance.ready();
+    instances.push(instance);
+    return instance;
+  };
+  const app = await buildInstance();
   return {
     app,
     db,
+    redis,
+    redisContainer,
+    databaseCalls: () => calls,
+    buildInstance,
     stop: async () => {
-      await app.close();
+      await Promise.all(instances.map((instance) => instance.close()));
+      redis.disconnect();
       await db.destroy();
-      await container.stop();
+      await Promise.all([postgres.stop(), redisContainer.stop()]);
     },
   };
 };

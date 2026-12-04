@@ -50,6 +50,15 @@ export const registerErrorHandling = (app: AppInstance): void => {
         }),
       );
     }
+    if (error.statusCode === 429) {
+      return sendProblem(
+        reply,
+        problem(429, "RATE_LIMITED", "Too many requests", {
+          detail: "The rate limit for this client is reached. Retry after the time in Retry-After.",
+          instance: request.url,
+        }),
+      );
+    }
     if (isClientError(error)) {
       return sendProblem(
         reply,
