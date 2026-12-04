@@ -217,15 +217,11 @@ Backend for managing scheduled sports events (football, ice hockey, volleyball) 
 - No score corrections (disallowed goals).
 
 ## With more time
-- Outbox + relay + Redis Streams - downstream cache updated by messages (with version guard) instead of TTL, SSE live push.
-- Stale-while-revalidate, in-process L1 cache for hot keys.
+- Outbox + relay + Redis Streams - downstream cache updated by messages (with version guard) instead of TTL, SSE (or websockets) live push.
 - Postponed/cancelled/abandoned status, score corrections (`points_cancelled`).
 - Incident timeline endpoint, API for competitors/competitions, seasons, players.
 - Integrations (`external_id` + `source`), metadata (`jsonb`) - both non-breaking migrations.
 - Tennis-like hierarchical scoring.
 
-- "POST /events" - create an event, 201, returns body with `id`
-- "GET /events" - list events (for testing mostly)
-- "GET /events/{id}" - read event from primary
 
 
