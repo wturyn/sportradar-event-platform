@@ -1,11 +1,12 @@
 import { randomUUID } from "node:crypto";
 import type { TypeBoxTypeProvider } from "@fastify/type-provider-typebox";
 import Fastify from "fastify";
+import { registerEventRoutes, type EventDependencies } from "./events/routes.js";
 import { registerErrorHandling } from "./http/error-handler.js";
 import { registerHealthRoutes, type HealthDependencies } from "./http/health.js";
 import type { AppInstance, LoggerOptions } from "./http/types.js";
 
-export type AppDependencies = HealthDependencies;
+export type AppDependencies = HealthDependencies & EventDependencies;
 
 export type AppOptions = {
   readonly logger: LoggerOptions;
@@ -32,6 +33,7 @@ export const buildApp = (deps: AppDependencies, options: AppOptions): AppInstanc
 
   registerErrorHandling(app);
   registerHealthRoutes(app, deps);
+  registerEventRoutes(app, deps);
 
   return app;
 };

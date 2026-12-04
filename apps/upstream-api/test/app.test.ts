@@ -1,13 +1,26 @@
+import { createDatabase } from "@sep/db";
+import { eventId, orThrow } from "@sep/domain";
 import { ProblemDetails } from "@sep/schemas";
 import { Type } from "typebox";
 import { Value } from "typebox/value";
-import { afterEach, describe, expect, it } from "vitest";
+import { v7 as uuidv7 } from "uuid";
+import { afterAll, afterEach, describe, expect, it } from "vitest";
 import { buildApp, type AppDependencies } from "../src/app.js";
+import { createEventRepository } from "../src/events/event-repository.js";
 import type { AppInstance } from "../src/http/types.js";
+
+const unusedDb = createDatabase({ connectionString: "postgres://unused@127.0.0.1:1/unused" });
+
+afterAll(async () => {
+  await unusedDb.destroy();
+});
 
 const healthy: AppDependencies = {
   checkDatabase: () => Promise.resolve(),
   isShuttingDown: () => false,
+  db: unusedDb,
+  repository: createEventRepository(unusedDb),
+  newEventId: () => orThrow(eventId(uuidv7())),
 };
 
 const connectionRefused = () =>

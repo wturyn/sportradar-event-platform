@@ -1,8 +1,11 @@
 import { createDatabase } from "@sep/db";
-import type { LoggerOptions } from "./http/types.js";
+import { eventId, orThrow } from "@sep/domain";
 import { sql } from "kysely";
+import { v7 as uuidv7 } from "uuid";
 import { buildApp } from "./app.js";
 import { ConfigError, loadConfig, type Config } from "./config.js";
+import { createEventRepository } from "./events/event-repository.js";
+import type { LoggerOptions } from "./http/types.js";
 
 const loggerOptions = (config: Config): LoggerOptions =>
   config.LOG_FORMAT === "pretty"
@@ -36,6 +39,9 @@ const app = buildApp(
       await sql`SELECT 1`.execute(db);
     },
     isShuttingDown: () => shuttingDown,
+    db,
+    repository: createEventRepository(db),
+    newEventId: () => orThrow(eventId(uuidv7())),
   },
   { logger: loggerOptions(config) },
 );
