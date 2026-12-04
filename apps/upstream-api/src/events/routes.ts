@@ -133,6 +133,10 @@ export const registerEventRoutes = (app: AppInstance, deps: EventDependencies): 
     "/events",
     {
       schema: {
+        tags: ["events"],
+        summary: "Create an event",
+        description:
+          "Creates a scheduled event. The response has the ETag of version 1. A second request with the same sport, competitors and start time gets 409 with existingEventId.",
         body: CreateEventBody,
         response: { 201: EventDto, 400: ProblemDetails, 409: ProblemDetails, 422: ProblemDetails },
       },
@@ -158,6 +162,10 @@ export const registerEventRoutes = (app: AppInstance, deps: EventDependencies): 
     "/events",
     {
       schema: {
+        tags: ["events"],
+        summary: "List events",
+        description:
+          "Filters can be combined. Cursor pagination: pass nextCursor from the previous page as cursor. from is included, to is not.",
         querystring: ListEventsQuery,
         response: { 200: EventPage, 400: ProblemDetails },
       },
@@ -182,6 +190,10 @@ export const registerEventRoutes = (app: AppInstance, deps: EventDependencies): 
     "/events/:id",
     {
       schema: {
+        tags: ["events"],
+        summary: "Get one event",
+        description:
+          "Reads from the primary database. The ETag header is the version for If-Match.",
         params: EventIdParams,
         response: { 200: EventDto, 400: ProblemDetails, 404: ProblemDetails },
       },
@@ -199,6 +211,10 @@ export const registerEventRoutes = (app: AppInstance, deps: EventDependencies): 
     "/events/:id/incidents",
     {
       schema: {
+        tags: ["commands"],
+        summary: "Add an incident",
+        description:
+          "Applies one incident (event_started, points_scored, period_started, period_ended, event_ended). Needs If-Match with the current ETag.",
         params: EventIdParams,
         headers: IfMatchHeaders,
         body: AddIncidentBody,
@@ -226,6 +242,10 @@ export const registerEventRoutes = (app: AppInstance, deps: EventDependencies): 
     "/events/:id/reschedule",
     {
       schema: {
+        tags: ["commands"],
+        summary: "Reschedule a scheduled event",
+        description:
+          "Changes startTime and/or venue. venue: null removes the venue. Only for scheduled events. Needs If-Match with the current ETag.",
         params: EventIdParams,
         headers: IfMatchHeaders,
         body: RescheduleBody,

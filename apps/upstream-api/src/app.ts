@@ -4,6 +4,7 @@ import Fastify from "fastify";
 import { registerEventRoutes, type EventDependencies } from "./events/routes.js";
 import { registerErrorHandling } from "./http/error-handler.js";
 import { registerHealthRoutes, type HealthDependencies } from "./http/health.js";
+import { registerOpenApi } from "./http/openapi.js";
 import type { AppInstance, LoggerOptions } from "./http/types.js";
 
 export type AppDependencies = HealthDependencies & EventDependencies;
@@ -32,8 +33,11 @@ export const buildApp = (deps: AppDependencies, options: AppOptions): AppInstanc
   });
 
   registerErrorHandling(app);
-  registerHealthRoutes(app, deps);
-  registerEventRoutes(app, deps);
+  registerOpenApi(app);
+  void app.register(async (routes) => {
+    registerHealthRoutes(routes, deps);
+    registerEventRoutes(routes, deps);
+  });
 
   return app;
 };

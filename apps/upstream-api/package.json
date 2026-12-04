@@ -9,6 +9,8 @@
     "dev": "tsx watch src/main.ts"
   },
   "dependencies": {
+    "@fastify/swagger": "^9.9.5",
+    "@fastify/swagger-ui": "^6.1.5",
     "@fastify/type-provider-typebox": "^6.3.0",
     "@sep/db": "workspace:*",
     "@sep/domain": "workspace:*",
