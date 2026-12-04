@@ -167,7 +167,7 @@ Backend for managing scheduled sports events (football, ice hockey, volleyball) 
 - Incident body as discriminated union - TypeBox schema and TS type come from one definition, payload shape always matches `type`.
 - `exactOptionalPropertyTypes` - reschedule body: missing venue (no change) vs `null` (remove) are different types.
 - `noUncheckedIndexedAccess` - `periods[0]` is `Period | undefined`, empty periods of scheduled event are handled.
-- Type tests - invalid calls checked with `@ts-expect-error` / `expectTypeOf`, so type guarantees don't silently disappear.
+- Type tests - invalid calls checked with `expectTypeOf`, so type guarantees don't silently disappear.
 
 ### Trade-offs
 - **Home/away instead of list of competitors** - simple constraints (`home <> away`, natural key), matches all 3 sports and industry convention. Cost: individual sports / races need `event_competitors` table later.
