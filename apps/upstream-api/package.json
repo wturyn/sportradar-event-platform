@@ -12,6 +12,7 @@
     "@fastify/type-provider-typebox": "^6.3.0",
     "@sep/db": "workspace:*",
     "@sep/domain": "workspace:*",
+    "@sep/read-model": "workspace:*",
     "@sep/schemas": "workspace:*",
     "fastify": "^5.12.8",
     "kysely": "^0.29.9",

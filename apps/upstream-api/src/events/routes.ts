@@ -17,6 +17,8 @@ import {
   CreateEventBody,
   EventDto,
   EventIdParams,
+  EventPage,
+  ListEventsQuery,
   ProblemDetails,
   RescheduleBody,
   type EventDto as EventDtoType,
@@ -27,7 +29,7 @@ import { Type } from "typebox";
 import { commandErrorToProblem } from "../http/domain-errors.js";
 import { problem, sendProblem } from "../http/problem.js";
 import type { AppInstance } from "../http/types.js";
-import { findEventDto } from "./event-read.js";
+import { findEventDto, listEvents } from "@sep/read-model";
 import { parseCreateEvent, parseIfMatch, parseIncident, parseReschedule } from "./requests.js";
 
 export type EventDependencies = {
@@ -149,6 +151,30 @@ export const registerEventRoutes = (app: AppInstance, deps: EventDependencies): 
         return sendProblem(reply, commandErrorToProblem(created.error, request.url));
       }
       return sendEvent(reply, 201, await readAfterWrite(deps.db, event.value.id));
+    },
+  );
+
+  app.get(
+    "/events",
+    {
+      schema: {
+        querystring: ListEventsQuery,
+        response: { 200: EventPage, 400: ProblemDetails },
+      },
+    },
+    async (request, reply) => {
+      const page = await listEvents(deps.db, request.query);
+      if (!page.ok) {
+        return sendProblem(
+          reply,
+          problem(400, "VALIDATION_ERROR", "Validation error", {
+            detail: "The cursor is not valid. Use the nextCursor value from a previous page.",
+            field: "cursor",
+            instance: request.url,
+          }),
+        );
+      }
+      return reply.send(page.value);
     },
   );
 

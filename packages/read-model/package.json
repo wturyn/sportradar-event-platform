@@ -1,0 +1,23 @@
+{
+  "name": "@sep/read-model",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@sep/db": "workspace:*",
+    "@sep/schemas": "workspace:*",
+    "kysely": "^0.29.9"
+  },
+  "devDependencies": {
+    "@testcontainers/postgresql": "^12.2.2"
+  }
+}
