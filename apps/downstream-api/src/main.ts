@@ -3,6 +3,7 @@ import { createShutdownState, exitOnConfigError, loggerOptions, runServer } from
 import { findEventDto } from "@sep/read-model";
 import { sql } from "kysely";
 import { buildApp } from "./app.js";
+import { createAvailability } from "./cache/availability.js";
 import { createEventCache } from "./cache/event-cache.js";
 import { createRedis } from "./cache/redis.js";
 import { loadConfig } from "./config.js";
@@ -18,16 +19,22 @@ const db = createDatabase({
   },
 });
 
-const redis = createRedis({
-  url: config.REDIS_URL,
-  onError: (error) => {
-    app.log.warn({ err: error }, "redis unavailable");
+const redisAvailability = createAvailability({
+  onDown: (error) => {
+    app.log.warn({ err: error }, "redis unavailable: cache and shared rate limit are bypassed");
+  },
+  onUp: () => {
+    app.log.info("redis available again");
   },
 });
 
-const cache = createEventCache(redis, (error) => {
-  app.log.warn({ err: error }, "cache bypassed");
+const redis = createRedis({
+  url: config.REDIS_URL,
+  onError: redisAvailability.down,
+  onReady: redisAvailability.up,
 });
+
+const cache = createEventCache(redis, redisAvailability.down);
 
 const app = buildApp(
   {

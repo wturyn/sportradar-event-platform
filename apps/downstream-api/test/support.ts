@@ -46,7 +46,11 @@ export const startApi = async (options: TestApiOptions = {}): Promise<TestApi> =
   const db = createDatabase({ connectionString: postgres.getConnectionUri() });
   await migrateToLatest(db);
   await seedDemoData(db);
-  const redis = createRedis({ url: redisContainer.getConnectionUrl(), onError: ignore });
+  const redis = createRedis({
+    url: redisContainer.getConnectionUrl(),
+    onError: ignore,
+    onReady: ignore,
+  });
   if (redis.status !== "ready") {
     await once(redis, "ready");
   }

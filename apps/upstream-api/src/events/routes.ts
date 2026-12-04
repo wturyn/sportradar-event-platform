@@ -76,6 +76,8 @@ type Command = {
   readonly successStatus: 200 | 201;
   readonly change: (event: Event) => Result<Event, DomainError>;
   readonly incident?: Incident;
+  readonly logMessage: string;
+  readonly logContext: Readonly<Record<string, unknown>>;
 };
 
 const runCommand = async (deps: EventDependencies, command: Command) => {
@@ -124,6 +126,15 @@ const runCommand = async (deps: EventDependencies, command: Command) => {
   if (!saved.ok) {
     return sendProblem(reply, commandErrorToProblem(saved.error, request.url));
   }
+  request.log.info(
+    {
+      eventId: event.id,
+      version: changed.value.version,
+      status: changed.value.status,
+      ...command.logContext,
+    },
+    command.logMessage,
+  );
   return sendEvent(reply, command.successStatus, await readAfterWrite(deps.db, event.id));
 };
 
@@ -153,6 +164,10 @@ export const registerEventRoutes = (app: AppInstance, deps: EventDependencies): 
       if (!created.ok) {
         return sendProblem(reply, commandErrorToProblem(created.error, request.url));
       }
+      request.log.info(
+        { eventId: event.value.id, version: event.value.version, sport: event.value.sport },
+        "event created",
+      );
       return sendEvent(reply, 201, await readAfterWrite(deps.db, event.value.id));
     },
   );
@@ -233,6 +248,8 @@ export const registerEventRoutes = (app: AppInstance, deps: EventDependencies): 
         successStatus: 201,
         change: (event) => applyIncident(event, incident.value),
         incident: incident.value,
+        logMessage: "incident applied",
+        logContext: { incidentId: incident.value.id, incidentType: incident.value.type },
       });
     },
   );
@@ -263,6 +280,8 @@ export const registerEventRoutes = (app: AppInstance, deps: EventDependencies): 
         ifMatch: request.headers["if-match"],
         successStatus: 200,
         change: (event) => reschedule(event, changes.value),
+        logMessage: "event rescheduled",
+        logContext: { changed: Object.keys(changes.value) },
       });
     },
   );

@@ -2,7 +2,7 @@ import { eventId, incidentId, orThrow } from "@sep/domain";
 import { v7 as uuidv7 } from "uuid";
 import { buildApp } from "../../src/app.js";
 import { createEventRepository } from "../../src/events/event-repository.js";
-import type { AppInstance } from "@sep/http";
+import type { AppInstance, LoggerOptions } from "@sep/http";
 import { startDatabase, type TestDatabase } from "./database.js";
 
 export type TestApi = {
@@ -11,7 +11,11 @@ export type TestApi = {
   readonly stop: () => Promise<void>;
 };
 
-export const startApi = async (): Promise<TestApi> => {
+export type TestApiOptions = {
+  readonly logger?: LoggerOptions;
+};
+
+export const startApi = async (options: TestApiOptions = {}): Promise<TestApi> => {
   const database = await startDatabase();
   const app = buildApp(
     {
@@ -22,7 +26,7 @@ export const startApi = async (): Promise<TestApi> => {
       newEventId: () => orThrow(eventId(uuidv7())),
       newIncidentId: () => orThrow(incidentId(uuidv7())),
     },
-    { logger: false },
+    { logger: options.logger ?? false },
   );
   await app.ready();
   return {
